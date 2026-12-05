@@ -1,0 +1,43 @@
+/* Global styles: colour tokens for light and dark mode, and the page base. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1b1f24;
+  --muted: #5d6673;
+  --line: #e4e7eb;
+  --line-strong: #cfd4da;
+  --hover: #f0f2f5;
+  --accent: #2f5bd3;
+  --accent-soft: #e5ecfc;
+  --danger: #c4314b;
+  --danger-bg: #fbe9ec;
+  --ok: #1d7a45;
+  --ok-bg: #e5f5ec;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101317;
+    --surface: #181c21;
+    --text: #e8eaed;
+    --muted: #9aa3ae;
+    --line: #2a3038;
+    --line-strong: #3a414b;
+    --hover: #222830;
+    --accent: #7c9cf5;
+    --accent-soft: #23304f;
+    --danger: #f0798d;
+    --danger-bg: #3a1d24;
+    --ok: #6fd39b;
+    --ok-bg: #173226;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+}

@@ -1,0 +1,69 @@
+# =============================================================================
+# One command runs the whole app:   docker compose up --build
+#
+#   browser ──► ui  (Node.js, :4200) ──/api──► api (Spring Boot, :8080) ──► db (MySQL, :3306)
+#
+# Start-up order is enforced with health checks:
+#   db healthy  ->  api starts  ->  api healthy  ->  ui starts
+# =============================================================================
+name: contacts
+
+services:
+  # ---------------------------------------------------------------- backend --
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: contactsdb        # created on first start
+      MYSQL_USER: contacts              # the app's own account (not root)
+      MYSQL_PASSWORD: ${DB_PASSWORD:-contacts}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+    ports:
+      - "3307:3306"                     # host 3307, so a local MySQL on 3306 does not clash
+    volumes:
+      - db-data:/var/lib/mysql          # data survives "docker compose down"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # ------------------------------------------------------------ middle tier --
+  api:
+    build: ./backend
+    environment:
+      # "db" is the service name above: Docker's network resolves it to the container.
+      DB_URL: jdbc:mysql://db:3306/contactsdb
+      DB_USERNAME: contacts
+      DB_PASSWORD: ${DB_PASSWORD:-contacts}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # --------------------------------------------------------------------- UI --
+  ui:
+    build: ./frontend
+    environment:
+      PORT: 4200
+      API_URL: http://api:8080
+    ports:
+      - "4200:4200"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4200/healthz | grep -q UP"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
