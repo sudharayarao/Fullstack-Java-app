@@ -165,7 +165,7 @@ Fullstack-Java-app/
 - **[Tutorial](docs/tutorial/README.md)**: build this app from an empty folder, one tier at a time.
 - **Magazine series**: *FULL/STACK*, five illustrated issues that explain every
   feature of this app, one topic per issue, on the
-  [magazine shelf](https://sudharayarao.github.io/magazine/):
+  [magazine shelf](https://sudharayarao.dev/magazine/):
   1. Three Tiers, One Request: architecture, the life of a request, REST design
   2. Data That Lasts: MySQL, Flyway, JPA, repositories, transactions
   3. Rules and Proof: business rules, Problem Details errors, the JUnit test pyramid
