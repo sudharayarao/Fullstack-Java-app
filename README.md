@@ -44,17 +44,7 @@ Stop with `.\stop.ps1` / `./stop.sh` (or `docker compose down`). Add `-v` to als
 
 ## How it fits together
 
-```
- Browser
-   │  http://localhost:4200
-   ▼
-┌─────────────────────────────┐   /api/*   ┌──────────────────────────┐   JDBC   ┌──────────────┐
-│ ui   Node.js + Express      │──────────▶│ api   Spring Boot         │────────▶│ db  MySQL 8.4 │
-│  • serves the Angular build │  (proxy)   │  Controller → Service     │          │  contactsdb   │
-│  • forwards /api to the API │            │  → Repository (JPA)       │          │  table contact│
-└─────────────────────────────┘            └──────────────────────────┘          └──────────────┘
-      container :4200                           container :8080                      container :3306
-```
+![Architecture: the browser runs the Angular app, which calls /api on the Node.js UI server (:4200). Node proxies /api to the Spring Boot container (:8080), where ContactController calls ContactService, which uses ContactRepository to run SQL against MySQL 8.4 in its own container. Flyway migrates MySQL at start-up, and GlobalExceptionHandler turns exceptions into Problem Details errors.](docs/images/architecture.png)
 
 1. The browser loads the Angular app from the **Node.js server**.
 2. Angular calls `/api/contacts`. The Node server **forwards** (proxies) that call to Spring Boot,
