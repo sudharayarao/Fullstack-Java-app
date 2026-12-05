@@ -43,6 +43,8 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker compose up --build --detach --wait
       - run: ./scripts/smoke-test.sh
+      - run: npx --yes newman run postman/Contacts-API.postman_collection.json
+      - run: ./scripts/verify-db.sh
       - if: failure()
         run: docker compose logs --no-color
       - if: always()
@@ -51,7 +53,7 @@ jobs:
 
 ```
 push ──▶ backend (JUnit) ──┐
-     └─▶ frontend (Vitest) ┴──▶ e2e (docker compose up + smoke test)
+     └─▶ frontend (Vitest) ┴──▶ e2e (docker compose up + smoke, Postman, SQL checks)
 ```
 
 The first two jobs run **in parallel**. The `e2e` job runs only if both pass, and uses the
@@ -89,5 +91,7 @@ Each one touches every tier, which makes it good practice:
    `HttpInterceptor`.
 7. **Routing**: a separate `/contacts/:id` detail page with the Angular router.
 8. **Deploy**: push the two images to a registry and run the same compose file on a server.
+
+Next: [Chapter 10, Postman and a MySQL client](10-postman-and-mysql.md).
 
 Back to the [tutorial index](README.md) or the [main README](../../README.md).

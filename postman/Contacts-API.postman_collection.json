@@ -1,0 +1,343 @@
+{
+  "info": {
+    "_postman_id": "6b1f3c2e-8d4a-4f0e-9a51-2c7d0b9e4a11",
+    "name": "Contacts API",
+    "description": "End-to-end tests for the Fullstack-Java-app contacts API. Run the requests in order (Runner, or `newman run`). They create one test contact, check every business rule on it, then delete it, so your own contacts are never touched.\n\nbaseUrl defaults to the Node.js UI server (http://localhost:4200), the same way the browser reaches the API. Set it to http://localhost:8080 to call Spring Boot directly.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{healthUrl}}",
+        "description": "Spring Boot Actuator health. UP means the API is running and can reach MySQL."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('API is UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 List contacts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contacts",
+        "description": "Every contact, sorted by last name, then first name."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const list = pm.response.json();",
+              "pm.test('returns an array', () => pm.expect(list).to.be.an('array'));",
+              "pm.test('sorted by last name, then first name', () => {",
+              "  const key = c => (c.lastName + ' ' + c.firstName).toLowerCase();",
+              "  for (let i = 1; i < list.length; i++) pm.expect(key(list[i - 1]) <= key(list[i]), key(list[i - 1]) + ' before ' + key(list[i])).to.be.true;",
+              "});",
+              "pm.test('every contact has the four fields', () => list.forEach(c =>",
+              "  pm.expect(c).to.include.all.keys('id', 'firstName', 'lastName', 'email', 'phone')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Create contact (messy input)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contacts",
+        "description": "Sends untidy input on purpose. The business rules tidy the name, lower-case the email and store the phone as +<digits>.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"  mary   jane \",\n  \"lastName\": \"o'brien\",\n  \"email\": \" {{emailUpper}} \",\n  \"phone\": \"(415) 555-0123\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// a unique email for every run, so the test never clashes with real contacts",
+              "const email = 'postman.' + Date.now() + '@example.com';",
+              "pm.collectionVariables.set('email', email);",
+              "pm.collectionVariables.set('emailUpper', email.toUpperCase());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201 Created', () => pm.response.to.have.status(201));",
+              "const c = pm.response.json();",
+              "pm.collectionVariables.set('contactId', c.id);",
+              "pm.test('Location header points at the new contact', () => pm.expect(pm.response.headers.get('Location')).to.eql('/api/contacts/' + c.id));",
+              "pm.test('name is tidied', () => pm.expect(c.fullName).to.eql(\"Mary Jane O'Brien\"));",
+              "pm.test('email is trimmed and lower-cased', () => pm.expect(c.email).to.eql(pm.collectionVariables.get('email')));",
+              "pm.test('phone is normalised', () => pm.expect(c.phone).to.eql('+14155550123'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Get contact by id",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contacts/{{contactId}}",
+        "description": "Reads back the contact created in step 03."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const c = pm.response.json();",
+              "pm.test('same contact', () => {",
+              "  pm.expect(c.id).to.eql(Number(pm.collectionVariables.get('contactId')));",
+              "  pm.expect(c.email).to.eql(pm.collectionVariables.get('email'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Duplicate email is rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contacts",
+        "description": "Same email in different case. The service compares lower-cased emails and answers 409 Conflict.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Copy\",\n  \"lastName\": \"Cat\",\n  \"email\": \"{{emailUpper}}\",\n  \"phone\": \"5125550100\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 409 Conflict', () => pm.response.to.have.status(409));",
+              "const p = pm.response.json();",
+              "pm.test('Problem Details body', () => { pm.expect(p.title).to.eql('Duplicate email'); pm.expect(p.status).to.eql(409); });",
+              "pm.test('error is on the email field', () => pm.expect(p.errors.email).to.include('already exists'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Invalid fields are rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contacts",
+        "description": "Blank name, bad email and a phone with letters: 400 with one message per field.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"\",\n  \"lastName\": \"B\",\n  \"email\": \"nope\",\n  \"phone\": \"x\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "const p = pm.response.json();",
+              "pm.test('title is Validation failed', () => pm.expect(p.title).to.eql('Validation failed'));",
+              "pm.test('one message per bad field', () => pm.expect(p.errors).to.include.all.keys('firstName', 'email', 'phone'));",
+              "pm.test('first name message', () => pm.expect(p.errors.firstName).to.eql('First name is required'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Short phone is rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contacts",
+        "description": "A 7-digit phone passes the format check but fails the 10 to 15 digit business rule.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Short\",\n  \"lastName\": \"Phone\",\n  \"email\": \"short.phone.{{$timestamp}}@example.com\",\n  \"phone\": \"555-0101\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('phone digit-count message', () => pm.expect(pm.response.json().errors.phone).to.eql('Phone must have between 10 and 15 digits'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Update contact",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contacts/{{contactId}}",
+        "description": "Changes the last name and gives an international phone number.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Mary Jane\",\n  \"lastName\": \"tested\",\n  \"email\": \"{{email}}\",\n  \"phone\": \"+44 20 7946 0958\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const c = pm.response.json();",
+              "pm.test('last name changed', () => pm.expect(c.lastName).to.eql('Tested'));",
+              "pm.test('international phone kept its country code', () => pm.expect(c.phone).to.eql('+442079460958'));",
+              "pm.test('updatedAt moved forward', () => pm.expect(Date.parse(c.updatedAt)).to.be.above(Date.parse(c.createdAt)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Search by name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contacts?q=tested",
+        "description": "q matches first name, last name or email, ignoring case."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('finds the updated contact', () => pm.expect(pm.response.json().map(c => c.id)).to.include(Number(pm.collectionVariables.get('contactId'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Delete contact",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/contacts/{{contactId}}",
+        "description": "Removes the test contact. 204 No Content."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Deleted contact is gone",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contacts/{{contactId}}",
+        "description": "Reading it again gives 404 Not Found."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('Problem Details title', () => pm.expect(pm.response.json().title).to.eql('Contact not found'));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4200"
+    },
+    {
+      "key": "healthUrl",
+      "value": "http://localhost:8080/actuator/health"
+    },
+    {
+      "key": "contactId",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "emailUpper",
+      "value": ""
+    }
+  ]
+}

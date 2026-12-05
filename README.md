@@ -102,8 +102,14 @@ and are covered by JUnit tests.
 | Backend JUnit 5 (unit, web slice, JPA slice, full context) | `cd backend && ./mvnw test` | 24 |
 | Frontend unit tests (Vitest) | `cd frontend && npx ng test --watch=false` | 4 |
 | End-to-end smoke test on the running stack | `./scripts/smoke-test.sh` | 14 checks |
+| Postman API tests (also runs in the Postman app) | `npx newman run postman/Contacts-API.postman_collection.json` | 11 requests, 31 assertions |
+| Database checked directly with SQL | `./scripts/verify-db.sh` | 12 checks: the 10 SQL rules + an API-to-database round trip |
 
-GitHub Actions runs all three on every push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)),
+The last three need the app running (`./start.sh`). Tutorial
+[chapter 10](docs/tutorial/10-postman-and-mysql.md) shows how to set up Postman and a MySQL
+client and read the database yourself.
+
+GitHub Actions runs all of them on every push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)),
 including a real `docker compose up`.
 
 ## Develop without rebuilding images
@@ -123,6 +129,10 @@ Fullstack-Java-app/
 ├── docker-compose.yml          the three services and their start-up order
 ├── start.ps1 / start.sh        one-step start (stop.ps1 / stop.sh to stop)
 ├── scripts/smoke-test.sh       end-to-end check against the running app
+├── scripts/verify-db.sh        checks MySQL directly: SQL rule checks + API/database round trip
+├── postman/                    Postman collection: 11 requests with tests (Newman runs it too)
+├── database/verify.sql         10 schema and business-rule checks, PASS/FAIL per row
+├── database/queries.sql        handy queries for exploring the database
 ├── backend/                    Spring Boot REST API (middle tier)
 │   ├── Dockerfile
 │   ├── pom.xml
