@@ -229,4 +229,6 @@ collection and this script after the smoke test.
 | Running app: Postman | `npx newman run postman/Contacts-API.postman_collection.json` | 11 requests, 31 assertions |
 | Running app: database | `./scripts/verify-db.sh` | 12 checks: the 10 SQL rules + an API-to-database round trip |
 
+Next: [Chapter 11, Debugging in Docker with VS Code](11-debugging-in-docker.md).
+
 Back to the [tutorial index](README.md) or the [main README](../../README.md).

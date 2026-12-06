@@ -1,0 +1,47 @@
+{
+  // Debug the app while it runs in Docker. Start it first with ./start-debug.sh,
+  // or pick "Debug all tiers (Docker)", which starts it for you.
+  // Walkthrough: docs/tutorial/11-debugging-in-docker.md
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach: Spring Boot (Docker :5005)",
+      "type": "java",
+      "request": "attach",
+      "hostName": "localhost",
+      "port": 5005,
+      "projectName": "contacts-api"
+    },
+    {
+      "name": "Attach: Node.js server (Docker :9229)",
+      "type": "node",
+      "request": "attach",
+      "address": "localhost",
+      "port": 9229,
+      // server.js lives in /app inside the container
+      "localRoot": "${workspaceFolder}/frontend/server",
+      "remoteRoot": "/app",
+      "restart": true,
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Browser: Angular UI (Chrome)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/frontend"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Debug all tiers (Docker)",
+      "configurations": [
+        "Attach: Spring Boot (Docker :5005)",
+        "Attach: Node.js server (Docker :9229)",
+        "Browser: Angular UI (Chrome)"
+      ],
+      "preLaunchTask": "Start app in debug mode",
+      "stopAll": true
+    }
+  ]
+}

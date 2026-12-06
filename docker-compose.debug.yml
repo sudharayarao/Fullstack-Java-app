@@ -1,0 +1,41 @@
+# =============================================================================
+# Debug mode: the same three containers, with debuggers and SQL logging on.
+# It is an override file: Compose merges it on top of docker-compose.yml.
+#
+#   ./start-debug.sh   (Windows: .\start-debug.ps1)
+#   or in VS Code: Run and Debug -> "Debug all tiers (Docker)"
+#
+#   tier          debugger                        port (localhost only)
+#   Angular       browser + source maps           4200 (same as normal)
+#   Node.js       Node inspector                  9229
+#   Spring Boot   Java Debug Wire Protocol (JDWP) 5005
+#   MySQL         general query log + Hibernate SQL log
+#
+# Debug ports are bound to 127.0.0.1, so only this computer can attach.
+# Run ./start.sh again to go back to the normal (production) build.
+# =============================================================================
+services:
+  db:
+    # Log every statement MySQL receives (including the health check's pings):
+    #   docker compose exec db sh -c "tail -f /tmp/mysql-general.log"
+    command: ["mysqld", "--general-log=ON", "--general-log-file=/tmp/mysql-general.log"]
+
+  api:
+    environment:
+      # The JVM reads JAVA_TOOL_OPTIONS at start-up. suspend=n: start at once,
+      # do not wait for a debugger to attach.
+      JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+      # Print each SQL statement Hibernate sends, and the values bound to its "?"s.
+      # (JSON, not LOGGING_LEVEL_... variables: Spring lower-cases variable names,
+      # and the logger name org.hibernate.SQL is case-sensitive.)
+      SPRING_APPLICATION_JSON: '{"logging":{"level":{"org.hibernate.SQL":"DEBUG","org.hibernate.orm.jdbc.bind":"TRACE"}}}'
+    ports:
+      - "127.0.0.1:5005:5005"
+
+  ui:
+    build:
+      args:
+        BUILD_CONFIGURATION: development   # readable Angular build with source maps
+    command: ["node", "--inspect=0.0.0.0:9229", "server.js"]
+    ports:
+      - "127.0.0.1:9229:9229"

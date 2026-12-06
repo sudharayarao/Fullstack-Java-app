@@ -24,6 +24,7 @@ on track.
 | 8 | [Docker: one-step start](08-docker.md) | `docker compose up` runs everything |
 | 9 | [CI and next steps](09-ci-and-next-steps.md) | GitHub Actions checking every push |
 | 10 | [Postman and a MySQL client](10-postman-and-mysql.md) | API tests in Postman and SQL checks on the real database |
+| 11 | [Debugging in Docker with VS Code](11-debugging-in-docker.md) | one Save followed through all four tiers with breakpoints |
 
 **Time:** about 3 to 4 hours if you type everything; 30 minutes if you read along with the
 finished code open.

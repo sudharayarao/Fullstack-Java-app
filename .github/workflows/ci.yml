@@ -50,6 +50,8 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v7
+      - name: Check the debug-mode override file is valid
+        run: docker compose -f docker-compose.yml -f docker-compose.debug.yml config --quiet
       - name: Start MySQL, Spring Boot and Node.js
         run: docker compose up --build --detach --wait
       - name: Smoke test through the UI server

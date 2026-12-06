@@ -8,7 +8,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build
+# "production" (default) is minified. Debug mode (docker-compose.debug.yml) passes
+# "development": readable code plus source maps, so breakpoints hit your .ts files.
+ARG BUILD_CONFIGURATION=production
+RUN npm run build -- --configuration=$BUILD_CONFIGURATION
 # Output: /app/dist/frontend/browser
 
 # ---- Stage 2: the Node.js server plus the compiled files -------------------

@@ -1,0 +1,37 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start app in debug mode",
+      "type": "shell",
+      "command": "docker compose -f docker-compose.yml -f docker-compose.debug.yml up --build --detach --wait",
+      "problemMatcher": []
+    },
+    {
+      "label": "Start app in normal mode",
+      "type": "shell",
+      "command": "docker compose up --build --detach --wait",
+      "problemMatcher": []
+    },
+    {
+      "label": "Stop app",
+      "type": "shell",
+      "command": "docker compose down",
+      "problemMatcher": []
+    },
+    {
+      "label": "Show SQL from Hibernate (api log)",
+      "type": "shell",
+      "command": "docker compose logs -f --tail 20 api",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Show SQL MySQL received (general log)",
+      "type": "shell",
+      "command": "docker compose exec db sh -c \"tail -f /tmp/mysql-general.log\"",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

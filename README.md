@@ -112,6 +112,20 @@ client and read the database yourself.
 GitHub Actions runs all of them on every push ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)),
 including a real `docker compose up`.
 
+## Debug it in Docker with VS Code
+
+Debug all four tiers while they run in Docker: breakpoints in the Angular TypeScript (Chrome),
+the Node.js server, and the Spring Boot controller and service, plus every SQL statement in
+the logs.
+
+```bash
+./start-debug.sh        # Windows: .\start-debug.ps1
+```
+
+Then in VS Code: **Run and Debug** → **Debug all tiers (Docker)** → F5 (this also starts debug
+mode for you). Debug ports listen on localhost only: Java 5005, Node.js 9229. `./start.sh`
+returns to the normal build. Walkthrough: [tutorial chapter 11](docs/tutorial/11-debugging-in-docker.md).
+
 ## Develop without rebuilding images
 
 Run only MySQL in Docker and the other two tiers on your machine, with live reload:
@@ -127,7 +141,10 @@ cd frontend && npm install && npm start        # UI on :4200, proxies /api to :8
 ```
 Fullstack-Java-app/
 ├── docker-compose.yml          the three services and their start-up order
+├── docker-compose.debug.yml    debug mode: debugger ports, source maps, SQL logs
 ├── start.ps1 / start.sh        one-step start (stop.ps1 / stop.sh to stop)
+├── start-debug.ps1 / .sh       the same, in debug mode (docker-compose.debug.yml)
+├── .vscode/                    launch.json + tasks.json: attach VS Code to all tiers in Docker
 ├── scripts/smoke-test.sh       end-to-end check against the running app
 ├── scripts/verify-db.sh        checks MySQL directly: SQL rule checks + API/database round trip
 ├── postman/                    Postman collection: 11 requests with tests (Newman runs it too)
