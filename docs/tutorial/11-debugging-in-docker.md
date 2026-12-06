@@ -95,7 +95,8 @@ first name `  mary   jane `, email `Mary@Example.COM`, phone `(415) 555-0123`, a
    `originalUrl` is `/api/contacts`. This is the moment the Node tier hands the request to
    `http://api:8080`. Continue.
 3. **Java stops in `ContactController.create`.** Hover over `request`: Spring has already
-   turned the JSON into a `ContactRequest`, and validation has passed (an invalid request
+   turned the JSON into a `ContactRequest`. Its constructor trims each field, so the first name
+   is now `mary   jane`: the ends are trimmed, the double space inside is not yet. Validation has passed (an invalid request
    never reaches this line; it becomes a 400 first). Continue.
 4. **Java stops in `ContactService.create` at line 58.** `email` is already
    `mary@example.com`. Press **F10** (Step Over) a few times and watch the `Contact` being
